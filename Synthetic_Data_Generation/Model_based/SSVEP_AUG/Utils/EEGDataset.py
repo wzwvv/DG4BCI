@@ -9,7 +9,7 @@ from scipy.io import loadmat
 import os
 from etc.global_config import config
 import itertools
-from Utils.dataprocess import data_aug
+from Utils.dataprocess import data_aug, DWTAug, HHTAug, MODEL_BASED_AUGS
 
 class getSSVEPIntra(Dataset):
    def __init__(self, subject=1, train_ratio=0.8,kfold = 0,info=[]):
@@ -42,7 +42,15 @@ class getSSVEPIntra(Dataset):
        self.eeg_data=self.data[0]
        self.label_data=self.data[1]
 
-       self.aug_data,self.aug_label=data_aug(self.eeg_data,self.label_data,augtype=augtype,info=self.info)
+       if augtype in ('DWTaug', 'HHTaug'):
+           # Split first, then synthesise DWTaug / HHTaug trials from training trials only,
+           # so no test trial contributes to any synthetic training trial.
+           self.aug_data, self.aug_label = self.pair_aug_train_only(augtype, train_ratio, kfold)
+       elif augtype in MODEL_BASED_AUGS:
+           # Split first, then train the generator on the training trials of this fold only.
+           self.aug_data, self.aug_label = self.model_aug_train_only(augtype, train_ratio, kfold)
+       else:
+           self.aug_data,self.aug_label=data_aug(self.eeg_data,self.label_data,augtype=augtype,info=self.info)
        self.eeg_data=self.filter_bank(self.eeg_data) #(self.Nh, max(self.Nm,1), self.Nc, self.T))
        self.aug_data=self.filter_bank(self.aug_data)
        
@@ -81,6 +89,50 @@ class getSSVEPIntra(Dataset):
        # torch.save(self.label_data_train, 'label_data_train.pt')
        # torch.save(self.eeg_data_test, 'eeg_data_test.pt')
        # torch.save(self.label_data_test,'label_data_test.pt')
+
+   def pair_aug_train_only(self, augtype, train_ratio, kfold):
+       """DWTaug / HHTaug (1:1) built from the training trials of this fold only.
+
+       Trials are stored class by class (Nh // Nf trials per class). Within each class, every
+       training trial is paired with the next training trial of the same class (cyclic pairing,
+       so no trial is paired with itself):
+         DWTaug: own approximation component + partner's detail component (DWTAug);
+         HHTaug: own IMFs except the last + partner's last EMD component (HHTAug).
+       The synthetic trial is stored at index (trial + Nh), the position the split below reads;
+       positions of test trials hold an unused copy of the raw trial.
+       """
+       pair_fn = {'DWTaug': lambda a, b: DWTAug(a, b, None, None)[0],
+                  'HHTaug': lambda a, b: HHTAug(a, b, None)[0]}[augtype]
+       per = self.Nh // self.Nf
+       sel = self.indexid[kfold]
+       train_j = [j for j in range(per) if (j in sel) == (train_ratio < 0.5)]
+       X = np.asarray(self.eeg_data, dtype=float)
+       synth = X.copy()
+       for i0 in range(0, self.Nh, per):
+           idx = [i0 + j for j in train_j]
+           Xs = X[idx]
+           synth[idx] = pair_fn(Xs, np.roll(Xs, 1, axis=0))
+       labels = np.asarray(self.label_data).flatten()
+       return np.concatenate([X, synth], axis=0), np.concatenate([labels, labels], axis=0)
+
+   def model_aug_train_only(self, augtype, train_ratio, kfold):
+       """Model-based augmentation with the generator trained on the training trials of this fold only.
+
+       data_aug trains (or loads) the generator on the trials it is given and returns them followed by
+       their generated versions. Only the training trials are passed, and each generated trial is stored
+       at index (trial + Nh), the position the split below reads; positions of test trials hold an
+       unused copy of the raw trial.
+       """
+       per = self.Nh // self.Nf
+       sel = self.indexid[kfold]
+       train_pos = [i0 + j for i0 in range(0, self.Nh, per) for j in range(per)
+                    if (j in sel) == (train_ratio < 0.5)]
+       X = np.asarray(self.eeg_data, dtype=float)
+       labels = np.asarray(self.label_data).flatten()
+       out, _ = data_aug(X[train_pos], labels[train_pos], augtype=augtype, info=self.info)
+       synth = X.copy()
+       synth[train_pos] = out[len(train_pos):]
+       return np.concatenate([X, synth], axis=0), np.concatenate([labels, labels], axis=0)
 
    def __getitem__(self,index):
        return (self.eeg_data_train, self.aug_eeg_train,self.label_data_train,self.aug_label_train),(self.eeg_data_test,self.label_data_test)

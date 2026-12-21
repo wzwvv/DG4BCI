@@ -309,9 +309,12 @@ def DWTAug(Xs, Xt, ys, yt):
     Xs_aug = pywt.idwt(ScA, TcD, wavename, 'smooth')  # Src approximated component + Tar detailed component
     Xt_aug = pywt.idwt(TcA, ScD, wavename, 'smooth')  # Tar approximated component + Src detailed component
 
-    # Expand the training set: Final = [Original Xs & Augmented Xs & Augmented Xt]
-    X_aug = np.concatenate((Xt_aug[:, :, :Xs.shape[-1]], Xs_aug[:, :, :Xs.shape[-1]]), axis=0)
-    y_aug = np.concatenate((ys, yt), axis=0)  # Three parts have the same category
+    # Real-to-synthetic ratio 1:1. With reverse pairing (Xt = Xs[::-1]), Xt_aug is exactly Xs_aug
+    # in reversed order, so only one group is kept. Original 1:2 version:
+    #   X_aug = np.concatenate((Xt_aug[:, :, :Xs.shape[-1]], Xs_aug[:, :, :Xs.shape[-1]]), axis=0)
+    #   y_aug = np.concatenate((ys, yt), axis=0)
+    X_aug = Xs_aug[:, :, :Xs.shape[-1]]
+    y_aug = ys
 
     return X_aug, y_aug
 
@@ -329,9 +332,11 @@ def HHTAug(Xs,Xt,ys):
             components_less_src = [len(imfs_src) - 1]
             components_most_tar = list(range(0, len(imfs_tar) - 1, 1))
             components_less_tar = [len(imfs_tar) - 1]
-            # Cross-subject sub-signal reassembling and reconstruction
-            chns_aug = np.sum(imfs_src[components_most_src] + imfs_tar[components_less_tar], axis=0)
-            chnt_aug = np.sum(imfs_tar[components_most_tar] + imfs_src[components_less_src], axis=0)
+            # Sub-signal reassembling and reconstruction. Each set of components is summed separately:
+            # the original np.sum(imfs_src[most] + imfs_tar[less], axis=0) broadcast the partner's
+            # last component onto every source IMF, i.e. added it (n_imfs - 1) times.
+            chns_aug = np.sum(imfs_src[components_most_src], axis=0) + np.sum(imfs_tar[components_less_tar], axis=0)
+            chnt_aug = np.sum(imfs_tar[components_most_tar], axis=0) + np.sum(imfs_src[components_less_src], axis=0)
             chns.append(chns_aug)
             chnt.append(chnt_aug)
         chns = np.array(chns)
@@ -340,9 +345,11 @@ def HHTAug(Xs,Xt,ys):
         Xt_aug.append(chnt)
     Xs_aug=np.array(Xs_aug)
     Xt_aug=np.array(Xt_aug)
-    # Expand the training set: Final = [Original Xs & Augmented Xs & Augmented Xt]
-    X = np.concatenate((Xt_aug[:, :, :Xs.shape[-1]], Xs_aug[:, :, :Xs.shape[-1]]), axis=0)
-    y = np.concatenate((ys, ys), axis=0)  # Three parts have the same category
+    # Real-to-synthetic ratio 1:1, as for DWTAug. Original 1:2 version:
+    #   X = np.concatenate((Xt_aug[:, :, :Xs.shape[-1]], Xs_aug[:, :, :Xs.shape[-1]]), axis=0)
+    #   y = np.concatenate((ys, ys), axis=0)
+    X = Xs_aug[:, :, :Xs.shape[-1]]
+    y = ys
     return X,y
 def nextpow2(x):
     return int(np.ceil(np.log2(np.abs(x))))
