@@ -26,9 +26,9 @@ def train_aug_generator(clean_data, labels, arch, loss_type, info, save_path):
     Uses the original data directly (no noise augmentation on dataset).
 
     Three loss variants:
-      - 'base': reconstruction (L1) + classification (CE)
-      - 'gan':  reconstruction (L1) + classification (CE) + adversarial (GAN)
-      - 'vae':  reconstruction (L1) + classification (CE) + KL divergence
+      - 'base': reconstruction (L2) + classification (CE)
+      - 'gan':  reconstruction (L2) + classification (CE) + adversarial (GAN)
+      - 'vae':  reconstruction (L2) + classification (CE) + KL divergence
 
     Three architectures:
       - 'CNN':       EEGDenoiseGenerator_NoSeq (pure CNN)
@@ -140,8 +140,8 @@ def train_aug_generator(clean_data, labels, arch, loss_type, info, save_path):
             # Classification loss
             L_ca = criterion_ce(d_gen['cls'], y)
 
-            # Reconstruction loss (L1)
-            recon_loss = F.l1_loss(gen_x, X, reduction='mean')
+            # Reconstruction loss (L2)
+            recon_loss = F.mse_loss(gen_x, X, reduction='mean')
 
             # Base loss: cls + reconstruction
             loss_G = lambda_G * L_ca + lambda_vae * recon_loss

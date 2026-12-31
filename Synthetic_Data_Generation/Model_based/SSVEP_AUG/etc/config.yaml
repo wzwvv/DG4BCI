@@ -10,7 +10,7 @@ data_path:
 train_param:
   datasets: 1         # dataset selection
   pre_train: True
-  ratio: 0.2          # train set ratio
+  ratio: 0.8          # train set ratio (0.8 for benchmark12, 0.85 for benchmark40)
   ws: 1.0                 # window length (s)
   Kf: 5
   bz: 36
@@ -34,7 +34,7 @@ gan_model_param:
   lambda_G: 1    # weight for G classification loss
   lambda_D: 1    # weight for D classification loss
   lambda_vae: 1    # reconstruction regression loss
-  lambda_kl: 1    # reconstruction KL divergence loss
+  lambda_kl: 10    # reconstruction KL divergence loss
   lr_G: 0.001
   lr_D: 0.001
   wd_D: 0.0001
@@ -145,7 +145,7 @@ ConvCA:
   lr_jitter: false             # learning rate scheduler
 
 SSVEPNet:
-  epochs: 400                  # number of epochs
+  epochs: 300                  # number of epochs
   bz: 30                    # batch size
   lr: 0.01                       # learning rate
   wd: 0.0003                   # weight decay

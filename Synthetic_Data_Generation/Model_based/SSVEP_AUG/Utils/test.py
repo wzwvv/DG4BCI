@@ -178,7 +178,7 @@ def train_on_batch(config,Models,testmethod, device, train_data, train_label,
     train_iter = torch.utils.data.DataLoader(dataset=EEGData_Train, batch_size=bz, shuffle=True,
                                              drop_last=True)
     test_iter = torch.utils.data.DataLoader(dataset=EEGData_Test, batch_size=bz, shuffle=False,
-                                            drop_last=True)
+                                            drop_last=False)
 
     for epoch in range(num_epochs):
         # ==================================training procedure==========================================================
@@ -220,10 +220,8 @@ def train_on_batch(config,Models,testmethod, device, train_data, train_label,
 
         if (epoch+1)%50 == 0:
             sum_acc = 0.0  # reset once per test_iter
-            total_batches = 0
 
             for data in test_iter:
-                total_batches += 1
                 # ========== Get input ==========
                 X, y = data
                 X = X.type(torch.FloatTensor).to(device)
@@ -242,10 +240,10 @@ def train_on_batch(config,Models,testmethod, device, train_data, train_label,
                 y_pred = avg_logits.argmax(dim=-1)
                 acc = (y == y_pred).float().mean()
 
-                sum_acc += acc
+                sum_acc += acc * y.shape[0]
 
             # ========== Validation accuracy ==========
-            val_acc = sum_acc / total_batches
+            val_acc = sum_acc / len(EEGData_Test)
             print(f"epoch:{epoch + 1}, train_loss={train_loss:.3f}, train_acc={train_acc:.3f}, valid_acc={val_acc:.3f}")
 
     print(
@@ -277,7 +275,7 @@ def train_on_batch_AUG(config,Models,testmethod, device, train_data, train_label
     train_iter = torch.utils.data.DataLoader(dataset=EEGData_Train, batch_size=bz, shuffle=True,
                                              drop_last=True)
     test_iter = torch.utils.data.DataLoader(dataset=EEGData_Test, batch_size=bz, shuffle=False,
-                                            drop_last=True)
+                                            drop_last=False)
 
     for epoch in range(num_epochs):
         # ==================================training procedure==========================================================
@@ -325,10 +323,8 @@ def train_on_batch_AUG(config,Models,testmethod, device, train_data, train_label
 
         if (epoch+1)%50 == 0:
             sum_acc = 0.0  # reset once per test_iter
-            total_batches = 0
 
             for data in test_iter:
-                total_batches += 1
                 # ========== Get input ==========
                 X, y = data
                 X = X.type(torch.FloatTensor).to(device)
@@ -347,10 +343,10 @@ def train_on_batch_AUG(config,Models,testmethod, device, train_data, train_label
                 y_pred = avg_logits.argmax(dim=-1)
                 acc = (y == y_pred).float().mean()
 
-                sum_acc += acc
+                sum_acc += acc * y.shape[0]
 
             # ========== Validation accuracy ==========
-            val_acc = sum_acc / total_batches
+            val_acc = sum_acc / len(EEGData_Test)
             print(f"epoch:{epoch + 1}, train_loss={train_loss:.3f}, train_acc={train_acc:.3f}, valid_acc={val_acc:.3f}")
 
     print(

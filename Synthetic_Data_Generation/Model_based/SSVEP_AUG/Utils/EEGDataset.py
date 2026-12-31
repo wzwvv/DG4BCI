@@ -172,7 +172,7 @@ class getSSVEPIntra(Dataset):
            result[:, 0, :, :]=eeg
        return result 
 
-   def load_1Data(self, data_path='Dataset/benchmark12',decay=0.14, segment=1):
+   def load_1Data(self, data_path='Dataset/benchmark12',decay=0, segment=1):
         subjectfile = loadmat(os.path.join(data_path, f'S{self.subject}.mat'))
         samples = subjectfile['eeg']  # (12, 8, 1024, 15)
         eeg_data = samples[0, :, :, :]  # (8, 1024, 15)
@@ -244,7 +244,7 @@ class getSSVEPInter(Dataset):
        for subject in self.trainsubject:
            data = []
            if self.datasetid == 1:
-               data = self.load_1Data('../../data2/hzt/ssvep/benchmark12',subject,decay=0.14, segment=1)
+               data = self.load_1Data('../../data2/hzt/ssvep/benchmark12',subject,decay=0, segment=1)
            elif self.datasetid == 2:
                data = self.load_2Data('../../data2/hzt/ssvep/benchmark40',subject,decay=0.14, segment=1)
            eeg_data = data[0]
@@ -261,7 +261,7 @@ class getSSVEPInter(Dataset):
        for subject in self.testsubject:
            data = []
            if self.datasetid == 1:
-               data = self.load_1Data('../../data2/hzt/ssvep/benchmark12',subject,decay=0.14, segment=1)
+               data = self.load_1Data('../../data2/hzt/ssvep/benchmark12',subject,decay=0, segment=1)
            elif self.datasetid == 2:
                data = self.load_2Data('../../data2/hzt/ssvep/benchmark40',subject,decay=0.14, segment=1)
            eeg_data = data[0]
@@ -311,7 +311,7 @@ class getSSVEPInter(Dataset):
            result[:, 0, :, :] = eeg
        return result
 
-   def load_1Data(self, data_path='Dataset/benchmark12', subject = 1 ,decay=0.14, segment=1):
+   def load_1Data(self, data_path='Dataset/benchmark12', subject = 1 ,decay=0, segment=1):
        subjectfile = loadmat(os.path.join(data_path, f'S{subject}.mat'))
        samples = subjectfile['eeg']  # (12, 8, 1024, 15)
        eeg_data = samples[0, :, :, :]  # (8, 1024, 15)
